@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* El modo oscuro se activa con la clase "dark" en <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Paleta: neutros pizarra + acento índigo. Todos los pares de texto/fondo
+   cumplen contraste WCAG AA (4.5:1 o más). */
+:root {
+   --bg: oklch(0.985 0.003 247.858); /* slate-50 */
+   --surface: oklch(1 0 0); /* white */
+   --surface-muted: oklch(0.968 0.007 247.896); /* slate-100 */
+   --fg: oklch(0.208 0.042 265.755); /* slate-900 */
+   --muted: oklch(0.446 0.043 257.281); /* slate-600 */
+   --border: oklch(0.929 0.013 255.508); /* slate-200 */
+   --accent: oklch(0.511 0.262 276.966); /* indigo-600 */
+   --accent-hover: oklch(0.457 0.24 277.023); /* indigo-700 */
+   --accent-fg: oklch(1 0 0);
+   --accent-soft: oklch(0.962 0.018 272.314); /* indigo-50 */
+   --accent-soft-fg: oklch(0.398 0.195 277.366); /* indigo-800 */
+   --ring: oklch(0.511 0.262 276.966);
+}
+
+.dark {
+   --bg: oklch(0.129 0.042 264.695); /* slate-950 */
+   --surface: oklch(0.208 0.042 265.755); /* slate-900 */
+   --surface-muted: oklch(0.279 0.041 260.031); /* slate-800 */
+   --fg: oklch(0.968 0.007 247.896); /* slate-100 */
+   --muted: oklch(0.704 0.04 256.788); /* slate-400 */
+   --border: oklch(0.279 0.041 260.031); /* slate-800 */
+   --accent: oklch(0.673 0.182 276.935); /* indigo-400 */
+   --accent-hover: oklch(0.785 0.115 274.713); /* indigo-300 */
+   --accent-fg: oklch(0.129 0.042 264.695);
+   --accent-soft: oklch(0.257 0.09 281.288); /* indigo-950 */
+   --accent-soft-fg: oklch(0.87 0.065 274.039); /* indigo-200 */
+   --ring: oklch(0.673 0.182 276.935);
+   color-scheme: dark;
+}
+
+@theme inline {
+   --color-bg: var(--bg);
+   --color-surface: var(--surface);
+   --color-surface-muted: var(--surface-muted);
+   --color-fg: var(--fg);
+   --color-muted: var(--muted);
+   --color-border: var(--border);
+   --color-accent: var(--accent);
+   --color-accent-hover: var(--accent-hover);
+   --color-accent-fg: var(--accent-fg);
+   --color-accent-soft: var(--accent-soft);
+   --color-accent-soft-fg: var(--accent-soft-fg);
+   --color-ring: var(--ring);
+   --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Anillo de foco visible y consistente en todos los controles. */
+@utility focus-ring {
+   &:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+   }
+}
+
+html {
+   /* Deja espacio para la cabecera fija al saltar a un ancla (#resultados). */
+   scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+   html {
+      scroll-behavior: smooth;
+   }
+}

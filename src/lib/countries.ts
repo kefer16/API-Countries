@@ -131,7 +131,7 @@ async function get<T>(
 ): Promise<ApiResponse<T>> {
    if (!API_KEY) {
       throw new CountryApiError(
-         "Falta la API key de restcountries (RESTCOUNTRIES_API_KEY en .env.local)."
+         "Falta la API key de restcountries. Configura RESTCOUNTRIES_API_KEY en .env.local o, si la web está publicada, en las variables de entorno del hosting."
       );
    }
 

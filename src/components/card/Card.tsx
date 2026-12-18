@@ -18,7 +18,7 @@ export const Card = ({
    capital,
 }: CardProps) => {
    return (
-      <Link to={`/description/${code}`} className="card">
+      <Link to={`/description/${encodeURIComponent(code)}`} className="card">
          <Suspense fallback={<h1 className="card-image">cargando</h1>}>
             <img src={image} alt={name} className="card-image" loading="lazy" />
          </Suspense>

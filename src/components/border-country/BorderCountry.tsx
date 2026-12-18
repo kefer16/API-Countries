@@ -3,28 +3,26 @@ import { Link } from "react-router-dom";
 import "./BorderCountry.scss";
 import { useState } from "react";
 import { CountryApi } from "../../apis/country/country.api";
-import { FindCodesDto } from "../../apis/country/dto/FindCodes.dto";
+import { CountryDto } from "../../apis/country/dto/Country.dto";
 interface BorderCountryProps {
-   borders: any;
+   alpha3: string;
+   hasBorders: boolean;
 }
 
-export const BorderCountry = ({ borders }: BorderCountryProps) => {
-   const [itemBoder, setItemBorder] = useState<FindCodesDto[]>([]);
-
-   const getCountries = async (borderCodes: string) => {
-      if (borderCodes) {
-         const apiCountry = new CountryApi();
-         await apiCountry
-            .findCodesCountry(borderCodes)
-            .then((resp: FindCodesDto[]) => {
-               setItemBorder(resp);
-            });
-      }
-   };
+export const BorderCountry = ({ alpha3, hasBorders }: BorderCountryProps) => {
+   const [itemBoder, setItemBorder] = useState<CountryDto[]>([]);
 
    useEffect(() => {
-      getCountries(borders);
-   }, [borders]);
+      setItemBorder([]);
+      // Sin fronteras no hace falta gastar una petición.
+      if (!hasBorders) return;
+
+      const apiCountry = new CountryApi();
+      apiCountry
+         .findBorders(alpha3)
+         .then((resp) => setItemBorder(resp))
+         .catch(() => setItemBorder([]));
+   }, [alpha3, hasBorders]);
 
    return (
       <div className="container">
@@ -32,13 +30,15 @@ export const BorderCountry = ({ borders }: BorderCountryProps) => {
             <p className="bordercountry-title">Border Countries:</p>
             <div className="bordercountry">
                {itemBoder.length > 0 ? (
-                  itemBoder.map((country: FindCodesDto) => (
+                  itemBoder.map((country) => (
                      <Link
-                        key={country.cca2}
-                        to={`/description/${country.cca2}`}
+                        key={country.codes.alpha_3}
+                        to={`/description/${encodeURIComponent(
+                           country.codes.alpha_3
+                        )}`}
                         className="bordercountry-item"
                      >
-                        {country.name.common}
+                        {country.names.common}
                      </Link>
                   ))
                ) : (

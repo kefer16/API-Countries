@@ -11,8 +11,11 @@ import { Search as SearchIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { LineBreackHeader } from "../line-break/LineBreackHeader";
 import Pagination from "../pagination/Pagination";
-import { RegionDto } from "../../apis/country/dto/AllRegion.dto";
-import { CountryApi } from "../../apis/country/country.api";
+import { CountryDto } from "../../apis/country/dto/Country.dto";
+import {
+   CountryApi,
+   CountryApiError,
+} from "../../apis/country/country.api";
 const filterOptions: FilterProps[] = [
    {
       code: "all",
@@ -45,15 +48,37 @@ interface FilterProps {
    code: string;
    name: string;
 }
+
+// Nombre de la región tal como lo espera la API v5.
+const apiRegions: Record<string, string> = {
+   africa: "Africa",
+   americas: "Americas",
+   asia: "Asia",
+   europe: "Europe",
+   oceania: "Oceania",
+};
+
+// Espera antes de consultar mientras se escribe, para ahorrar peticiones.
+const SEARCH_DEBOUNCE_MS = 400;
 export const Filter = () => {
    const navigate = useNavigate();
 
-   const [countriesFiltered, setCountriesFiltered] = useState<RegionDto[]>([]);
+   const [countriesFiltered, setCountriesFiltered] = useState<CountryDto[]>([]);
    const [numbersPages, setNumbersPages] = useState<number[]>([]);
    const [numbersResults] = useState<number>(8);
    const [currentPage, setCurrentPage] = useState<number>(1);
    const [region, setRegion] = useState("");
    const [search, setSearch] = useState("");
+   const [error, setError] = useState("");
+
+   function buildUrl(regionId: string, searchText: string, page: number) {
+      const params = new URLSearchParams({
+         regionid: regionId,
+         search: searchText,
+         page: String(page),
+      });
+      return `/?${params.toString()}`;
+   }
 
    function filterSubmit(e: FormEvent<HTMLFormElement>) {
       e.preventDefault();
@@ -64,7 +89,7 @@ export const Filter = () => {
       const pageInitial = 1;
       setRegion(regionId);
       setCurrentPage(pageInitial);
-      navigate(`/?regionid=${regionId}&search=${search}&page=${pageInitial}`);
+      navigate(buildUrl(regionId, search, pageInitial));
    }
 
    function searchChange(e: ChangeEvent<HTMLInputElement>) {
@@ -73,15 +98,13 @@ export const Filter = () => {
       const pageInitial = 1;
       setSearch(searchContent);
       setCurrentPage(pageInitial);
-      navigate(
-         `/?regionid=${region}&search=${searchContent}&page=${pageInitial}`
-      );
+      navigate(buildUrl(region, searchContent, pageInitial));
    }
    const changePage = (page: number) => {
       setRegion(region);
       setSearch(search);
       setCurrentPage(page);
-      navigate(`/?regionid=${region}&search=${search}&page=${page}`);
+      navigate(buildUrl(region, search, page));
    };
    function generationArrayNumbers(quantityElements: number): number[] {
       return Array.from({ length: quantityElements }, (_, index) => index + 1);
@@ -89,35 +112,32 @@ export const Filter = () => {
    const getCountries = useCallback(
       async (
          searchValue: string,
-         peticion: string,
+         regionCode: string,
          numbersResults: number,
          currentPage: number
       ) => {
          const apiCountry = new CountryApi();
-         let data: RegionDto[] = [];
-
-         if (peticion === "all" || peticion === "") {
-            await apiCountry.allRegion().then((resp) => {
-               data = resp;
-            });
-         } else {
-            await apiCountry.findRegion(peticion).then((resp: RegionDto[]) => {
-               data = resp;
-            });
-         }
-         if (searchValue) {
-            data = data.filter((item: RegionDto) =>
-               item.name.common
-                  .toLowerCase()
-                  .includes(searchValue.toLowerCase())
+         try {
+            const { countries, total } = await apiCountry.listCountries(
+               apiRegions[regionCode] ?? "",
+               searchValue,
+               numbersResults,
+               currentPage
             );
+            setError("");
+            setNumbersPages(
+               generationArrayNumbers(Math.ceil(total / numbersResults))
+            );
+            setCountriesFiltered(countries);
+         } catch (err) {
+            setError(
+               err instanceof CountryApiError
+                  ? err.message
+                  : "Ocurrió un error inesperado."
+            );
+            setNumbersPages([]);
+            setCountriesFiltered([]);
          }
-
-         const numberRowsSalt = (currentPage - 1) * numbersResults;
-         const numberPagination = Math.ceil(data.length / numbersResults);
-         data = data.splice(numberRowsSalt, numbersResults);
-         setNumbersPages(generationArrayNumbers(numberPagination));
-         setCountriesFiltered(data);
       },
       []
    );
@@ -132,12 +152,17 @@ export const Filter = () => {
       const regionvalidada = regionid === null ? "all" : regionid;
       const searchValida = searchcontent === null ? "" : searchcontent;
       let pageValida = page === null ? 1 : Number(page);
-      pageValida = pageValida <= 0 ? 1 : Number(pageValida);
+      pageValida =
+         Number.isInteger(pageValida) && pageValida > 0 ? pageValida : 1;
 
       setRegion(regionvalidada);
       setSearch(searchValida);
       setCurrentPage(pageValida);
-      getCountries(searchValida, regionvalidada, numbersResults, pageValida);
+
+      const timer = setTimeout(() => {
+         getCountries(searchValida, regionvalidada, numbersResults, pageValida);
+      }, SEARCH_DEBOUNCE_MS);
+      return () => clearTimeout(timer);
    }, [region, search, numbersResults, currentPage, getCountries]);
 
    return (
@@ -177,7 +202,13 @@ export const Filter = () => {
             </div>
          </div>
          <LineBreackHeader />
-         <Grid countries={countriesFiltered} />
+         {error ? (
+            <div className="container">
+               <p className="container-max filter-error">{error}</p>
+            </div>
+         ) : (
+            <Grid countries={countriesFiltered} />
+         )}
          <Pagination
             numbersPage={numbersPages}
             currentPage={currentPage}

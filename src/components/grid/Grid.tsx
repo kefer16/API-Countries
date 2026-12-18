@@ -1,9 +1,9 @@
 import { Card } from "../card/Card";
 import "./Grid.scss";
 import { Loader } from "../loader/Loader";
-import { RegionDto } from "../../apis/country/dto/AllRegion.dto";
+import { CountryDto } from "../../apis/country/dto/Country.dto";
 interface GridProps {
-   countries: RegionDto[];
+   countries: CountryDto[];
 }
 
 export const Grid = ({ countries }: GridProps) => {
@@ -19,13 +19,15 @@ export const Grid = ({ countries }: GridProps) => {
                {countries.map((country) => {
                   return (
                      <Card
-                        key={country.cca3}
-                        code={country.cca3}
-                        image={country.flags.png}
-                        name={country.name.common}
-                        population={country.population.toLocaleString()}
-                        region={country.region}
-                        capital={country.capital}
+                        key={country.codes.alpha_3}
+                        code={country.codes.alpha_3}
+                        image={country.flag?.url_png ?? ""}
+                        name={country.names.common}
+                        population={(country.population ?? 0).toLocaleString()}
+                        region={country.region ?? ""}
+                        capital={(country.capitals ?? [])
+                           .map((capital) => capital.name)
+                           .join(", ")}
                      />
                   );
                })}

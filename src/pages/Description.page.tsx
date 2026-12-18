@@ -4,52 +4,84 @@ import { Return } from "../components/return/Return";
 import { BorderCountry } from "../components/border-country/BorderCountry";
 import { Country } from "../components/country/Country";
 import { Loader } from "../components/loader/Loader";
-import { CountryApi } from "../apis/country/country.api";
-import { CountriesDto } from "../apis/country/dto/FindCodeCountry.dto";
+import { CountryApi, CountryApiError } from "../apis/country/country.api";
+import { CountryDto } from "../apis/country/dto/Country.dto";
 import { LineBreakDescripcion } from "../components/line-break/LineBreackDescription";
 
 export const Description = () => {
    const { codeCountry } = useParams();
-   const [countries, setCountries] = useState<CountriesDto>();
-
-   const getCountries = async (codeCountry: string) => {
-      const apiContry = new CountryApi();
-      await apiContry
-         .findCodeCountry(codeCountry)
-         .then((resp: CountriesDto[]) => {
-            setCountries(resp[0]);
-         });
-   };
+   const [country, setCountry] = useState<CountryDto>();
+   const [error, setError] = useState("");
 
    useEffect(() => {
       window.scroll(0, 0);
-      getCountries(codeCountry ?? "");
+      setCountry(undefined);
+      setError("");
+
+      const apiCountry = new CountryApi();
+      apiCountry
+         .findCountry(codeCountry ?? "")
+         .then((resp) => {
+            if (resp) {
+               setCountry(resp);
+            } else {
+               setError("No se encontró el país.");
+            }
+         })
+         .catch((err) => {
+            setError(
+               err instanceof CountryApiError
+                  ? err.message
+                  : "Ocurrió un error inesperado."
+            );
+         });
    }, [codeCountry]);
+
+   if (error) {
+      return (
+         <div className="container-body">
+            <LineBreakDescripcion />
+            <Return />
+            <div className="container">
+               <p className="container-max">{error}</p>
+            </div>
+         </div>
+      );
+   }
 
    return (
       <div className="container-body">
-         {countries ? (
+         {country ? (
             <>
                <LineBreakDescripcion />
                <Return />
                <Country
-                  key={countries.cca2}
-                  svgImage={countries.flags.svg}
-                  title={countries.name.common}
+                  key={country.codes.alpha_3}
+                  svgImage={country.flag?.url_svg ?? ""}
+                  imageDescription={country.flag?.description}
+                  title={country.names.common}
                   nativeName={
-                     Object.values(countries.name.nativeName)[0].common
+                     Object.values(country.names.native ?? {})[0]?.common ??
+                     country.names.common
                   }
-                  population={countries.population}
-                  region={countries.region}
-                  subRegion={countries.subregion}
-                  capital={countries.capital}
-                  topLevelDomain={countries.tld}
-                  currencies={Object.values(countries.currencies)[0].name}
-                  languages={Object.values(countries.languages).toString()}
+                  population={country.population ?? 0}
+                  region={country.region ?? ""}
+                  subRegion={country.subregion ?? ""}
+                  capital={(country.capitals ?? [])
+                     .map((capital) => capital.name)
+                     .join(", ")}
+                  topLevelDomain={(country.tlds ?? []).join(", ")}
+                  currencies={(country.currencies ?? [])
+                     .map((currency) => currency.name)
+                     .join(", ")}
+                  languages={(country.languages ?? [])
+                     .map((language) => language.name)
+                     .join(", ")}
                />
                <BorderCountry
-                  key={`cb${countries.cca2}`}
-                  borders={countries.borders}
+                  key={`cb${country.codes.alpha_3}`}
+                  alpha3={country.codes.alpha_3}
+                  hasBorders={(country.borders ?? []).length > 0}
                />
             </>
          ) : (

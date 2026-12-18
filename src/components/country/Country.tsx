@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import "./Country.scss";
 interface CountryProps {
-   svgImage: any;
+   svgImage: string;
+   imageDescription?: string;
    title: string;
    nativeName: string;
    population: number;
@@ -14,6 +15,7 @@ interface CountryProps {
 }
 export const Country = ({
    svgImage,
+   imageDescription,
    title,
    nativeName,
    population,
@@ -31,7 +33,7 @@ export const Country = ({
                <img
                   className="country-image"
                   src={svgImage}
-                  alt={`bandera de ${title}`}
+                  alt={imageDescription || `bandera de ${title}`}
                   loading="lazy"
                />
             </Suspense>
@@ -50,7 +52,7 @@ export const Country = ({
                   <strong className="country-descripcion-text-bold">
                      Population:{" "}
                   </strong>
-                  {population}
+                  {population.toLocaleString()}
                </p>
                <p className="country-descripcion-text">
                   <strong className="country-descripcion-text-bold">

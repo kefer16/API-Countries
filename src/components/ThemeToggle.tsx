@@ -28,21 +28,17 @@ export function ThemeToggle() {
 
    return (
       <Button
-         shape="pill"
+         variant="ghost"
+         size="icon"
          onClick={toggleTheme}
          aria-pressed={isDark}
-         className="font-semibold"
+         aria-label="Modo oscuro"
+         title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
       >
          {isDark ? (
-            <>
-               <Moon className="size-5 text-[#FFF2C1]" aria-hidden="true" />
-               Dark Mode
-            </>
+            <Moon className="size-5" aria-hidden="true" />
          ) : (
-            <>
-               <Sun className="size-5 text-[#FFE02F]" aria-hidden="true" />
-               Light Mode
-            </>
+            <Sun className="size-5" aria-hidden="true" />
          )}
       </Button>
    );

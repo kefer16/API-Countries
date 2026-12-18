@@ -2,6 +2,7 @@
 // "server-only" hace fallar el build si algún componente del navegador lo
 // importa, así la API key nunca termina en el JavaScript del cliente.
 import "server-only";
+import { cache } from "react";
 
 const API_URL =
    process.env.RESTCOUNTRIES_API_URL ??
@@ -11,26 +12,56 @@ const API_KEY = process.env.RESTCOUNTRIES_API_KEY ?? "";
 // Next guarda cada respuesta en su caché de datos durante este tiempo y la
 // comparte entre todos los visitantes (los términos permiten hasta 3 días).
 const REVALIDATE_SECONDS = 60 * 60;
+const PAGE_LIMIT = 100; // máximo del plan gratis
 
-export interface Country {
+type NameForms = { common: string; official?: string };
+
+// Lo necesario para listar, buscar y mostrar tarjetas y vecinos.
+export interface CountrySummary {
    names: {
       common: string;
-      native?: Record<string, { common: string; official?: string }>;
+      official?: string;
+      alternates?: string[];
+      native?: Record<string, NameForms>;
+      translations?: { spa?: NameForms };
    };
-   codes: { alpha_2: string; alpha_3: string };
-   flag?: { url_png?: string; url_svg?: string; description?: string };
+   codes: { alpha_2?: string; alpha_3?: string };
+   flag?: { url_png?: string };
    population?: number;
    region?: string;
    subregion?: string;
    capitals?: { name: string }[];
-   tlds?: string[];
-   currencies?: { code: string; name: string; symbol?: string }[];
-   languages?: { name: string; native_name?: string }[];
-   borders?: string[];
+   area?: { kilometers?: number };
 }
 
-interface ApiResponse {
-   data: { objects: Country[]; meta: { total: number } };
+// Ficha completa de un país.
+export interface CountryDetail extends CountrySummary {
+   flag?: { url_png?: string; url_svg?: string; description?: string };
+   descriptions?: { short?: string; long?: string };
+   continents?: string[];
+   landlocked?: boolean;
+   borders?: string[];
+   coordinates?: { lat?: number; lng?: number };
+   timezones?: string[];
+   currencies?: { code: string; name: string; symbol?: string }[];
+   languages?: { name: string; native_name?: string; bcp47?: string }[];
+   calling_codes?: string[];
+   tlds?: string[];
+   cars?: { driving_side?: string };
+   units?: { measurement_system?: string; temperature_scale?: string };
+   date?: { start_of_week?: string };
+   memberships?: Record<string, boolean>;
+   government_type?: string;
+   links?: {
+      wikipedia?: string;
+      google_maps?: string;
+      open_street_maps?: string;
+      official?: string;
+   };
+}
+
+interface ApiResponse<T> {
+   data: { objects: T[]; meta: { total: number; more?: boolean } };
 }
 
 interface ApiErrorBody {
@@ -39,33 +70,43 @@ interface ApiErrorBody {
 
 export class CountryApiError extends Error {}
 
-const LIST_FIELDS = [
+const SUMMARY_FIELDS = [
    "names.common",
+   "names.official",
+   "names.alternates",
+   "names.native",
+   "names.translations.spa",
+   "codes.alpha_2",
    "codes.alpha_3",
    "flag.url_png",
    "population",
    "region",
+   "subregion",
    "capitals",
+   "area.kilometers",
 ].join(",");
 
 const DETAIL_FIELDS = [
-   "names.common",
-   "names.native",
-   "codes.alpha_2",
-   "codes.alpha_3",
+   SUMMARY_FIELDS,
    "flag.url_svg",
    "flag.description",
-   "population",
-   "region",
-   "subregion",
-   "capitals",
-   "tlds",
+   "descriptions",
+   "continents",
+   "landlocked",
+   "borders",
+   "coordinates",
+   "timezones",
    "currencies",
    "languages",
-   "borders",
+   "calling_codes",
+   "tlds",
+   "cars.driving_side",
+   "units",
+   "date.start_of_week",
+   "memberships",
+   "government_type",
+   "links",
 ].join(",");
-
-const BORDER_FIELDS = ["names.common", "codes.alpha_3"].join(",");
 
 function errorMessage(status: number, body: ApiErrorBody | null): string {
    const code = body?.errors?.[0]?.code;
@@ -84,10 +125,10 @@ function errorMessage(status: number, body: ApiErrorBody | null): string {
    return "Ocurrió un error al consultar la API de países.";
 }
 
-async function get(
+async function get<T>(
    path: string,
    params: Record<string, string>
-): Promise<ApiResponse> {
+): Promise<ApiResponse<T>> {
    if (!API_KEY) {
       throw new CountryApiError(
          "Falta la API key de restcountries (RESTCOUNTRIES_API_KEY en .env.local)."
@@ -106,48 +147,40 @@ async function get(
    }
 
    if (!response.ok) {
-      const body = (await response.json().catch(() => null)) as ApiErrorBody | null;
+      const body = (await response
+         .json()
+         .catch(() => null)) as ApiErrorBody | null;
       throw new CountryApiError(errorMessage(response.status, body));
    }
    return response.json();
 }
 
-// Lista paginada, filtrada por región y por nombre en la API.
-export async function listCountries(options: {
-   region?: string;
-   search?: string;
-   limit: number;
-   page: number;
-}): Promise<{ countries: Country[]; total: number }> {
-   const params: Record<string, string> = {
-      limit: String(options.limit),
-      offset: String((options.page - 1) * options.limit),
-      response_fields: LIST_FIELDS,
-   };
-   if (options.region) params.region = options.region;
-   if (options.search) params["names.common"] = options.search;
+// Todos los países (unos 250) en páginas de 100. Con la caché de Next son
+// como máximo 3 peticiones por hora para toda la web, y así la búsqueda y
+// los filtros funcionan en el servidor sin gastar más cupo.
+export const getCatalog = cache(async (): Promise<CountrySummary[]> => {
+   const countries: CountrySummary[] = [];
+   for (let offset = 0; ; offset += PAGE_LIMIT) {
+      const response = await get<CountrySummary>("", {
+         limit: String(PAGE_LIMIT),
+         offset: String(offset),
+         response_fields: SUMMARY_FIELDS,
+      });
+      countries.push(...response.data.objects);
+      const { total, more } = response.data.meta;
+      if (!more || countries.length >= total || offset > 1000) break;
+   }
+   return countries;
+});
 
-   const response = await get("", params);
-   return {
-      countries: response.data.objects,
-      total: response.data.meta.total,
-   };
-}
-
-// Un país por su código ISO de 2 o 3 letras.
-export async function findCountry(code: string): Promise<Country | undefined> {
-   const property = code.length === 2 ? "codes.alpha_2" : "codes.alpha_3";
-   const response = await get(`/${property}/${encodeURIComponent(code)}`, {
-      response_fields: DETAIL_FIELDS,
-   });
-   return response.data.objects[0];
-}
-
-// Países que comparten frontera con el país indicado (código alpha-3).
-export async function findBorders(alpha3: string): Promise<Country[]> {
-   const response = await get(`/borders/${encodeURIComponent(alpha3)}`, {
-      limit: "100",
-      response_fields: BORDER_FIELDS,
-   });
-   return response.data.objects;
-}
+// Ficha de un país por su código ISO de 2 o 3 letras.
+export const findCountry = cache(
+   async (code: string): Promise<CountryDetail | undefined> => {
+      const property = code.length === 2 ? "codes.alpha_2" : "codes.alpha_3";
+      const response = await get<CountryDetail>(
+         `/${property}/${encodeURIComponent(code)}`,
+         { response_fields: DETAIL_FIELDS }
+      );
+      return response.data.objects[0];
+   }
+);

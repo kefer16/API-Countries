@@ -1,23 +1,33 @@
-// Parámetros de la URL de la página principal (?regionid=&search=&page=),
-// compartidos entre el servidor y el navegador.
+// Parámetros de la URL de la página principal, compartidos entre servidor
+// y navegador: ?q=texto&region=europe&orden=poblacion&pagina=2
 
-export const PAGE_SIZE = 8;
-const MAX_SEARCH_LENGTH = 60;
+export const PAGE_SIZE = 12;
+export const MAX_SEARCH_LENGTH = 60;
+export const RESULTS_ID = "resultados";
 
 export const REGIONS = [
-   { value: "all", label: "Filter by Region", apiName: "" },
-   { value: "africa", label: "Africa", apiName: "Africa" },
-   { value: "americas", label: "America", apiName: "Americas" },
+   { value: "all", label: "Todas", apiName: "" },
+   { value: "africa", label: "África", apiName: "Africa" },
+   { value: "americas", label: "América", apiName: "Americas" },
    { value: "asia", label: "Asia", apiName: "Asia" },
-   { value: "europe", label: "Europe", apiName: "Europe" },
-   { value: "oceania", label: "Oceania", apiName: "Oceania" },
+   { value: "europe", label: "Europa", apiName: "Europe" },
+   { value: "oceania", label: "Oceanía", apiName: "Oceania" },
+   { value: "antarctic", label: "Antártida", apiName: "Antarctic" },
+] as const;
+
+export const SORTS = [
+   { value: "nombre", label: "Nombre (A-Z)" },
+   { value: "poblacion", label: "Más población" },
+   { value: "superficie", label: "Más superficie" },
 ] as const;
 
 export type RegionValue = (typeof REGIONS)[number]["value"];
+export type SortValue = (typeof SORTS)[number]["value"];
 
 export interface HomeQuery {
-   region: RegionValue;
    search: string;
+   region: RegionValue;
+   sort: SortValue;
    page: number;
 }
 
@@ -27,30 +37,34 @@ function first(value: string | string[] | undefined): string {
    return (Array.isArray(value) ? value[0] : value) ?? "";
 }
 
-// Valida lo que llega en la URL: región conocida, texto acotado, página >= 1.
+// Valida lo que llega en la URL: valores conocidos, texto acotado, página >= 1.
 export function parseHomeQuery(params: RawParams): HomeQuery {
-   const regionParam = first(params.regionid);
-   const region =
-      REGIONS.find((item) => item.value === regionParam)?.value ?? "all";
-   const search = first(params.search).trim().slice(0, MAX_SEARCH_LENGTH);
-   const page = Number(first(params.page));
+   const regionParam = first(params.region);
+   const sortParam = first(params.orden);
+   const page = Number(first(params.pagina));
    return {
-      region,
-      search,
+      search: first(params.q).trim().slice(0, MAX_SEARCH_LENGTH),
+      region: REGIONS.find((r) => r.value === regionParam)?.value ?? "all",
+      sort: SORTS.find((s) => s.value === sortParam)?.value ?? "nombre",
       page: Number.isInteger(page) && page > 0 ? page : 1,
    };
 }
 
 export function regionApiName(region: RegionValue): string {
-   return REGIONS.find((item) => item.value === region)?.apiName ?? "";
+   return REGIONS.find((r) => r.value === region)?.apiName ?? "";
 }
 
-// Arma la URL omitiendo los valores por defecto.
-export function homeHref({ region, search, page }: Partial<HomeQuery>): string {
+// Arma la URL omitiendo los valores por defecto. Con `toResults` salta a la
+// sección de resultados (útil al cambiar de página).
+export function homeHref(
+   { search, region, sort, page }: Partial<HomeQuery>,
+   { toResults = false }: { toResults?: boolean } = {}
+): string {
    const params = new URLSearchParams();
-   if (region && region !== "all") params.set("regionid", region);
-   if (search) params.set("search", search);
-   if (page && page > 1) params.set("page", String(page));
+   if (search) params.set("q", search);
+   if (region && region !== "all") params.set("region", region);
+   if (sort && sort !== "nombre") params.set("orden", sort);
+   if (page && page > 1) params.set("pagina", String(page));
    const query = params.toString();
-   return query ? `/?${query}` : "/";
+   return `/${query ? `?${query}` : ""}${toResults ? `#${RESULTS_ID}` : ""}`;
 }

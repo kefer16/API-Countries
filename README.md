@@ -45,11 +45,20 @@ Hecho con [Next.js](https://nextjs.org/) (App Router) y [Tailwind CSS](https://t
 
    Para producción: `npm run build` y luego `npm start`.
 
-Las peticiones a la API se hacen en el servidor de Next.js, así que la key no llega al navegador y no hace falta permitir dominios en la configuración de la key. Cada respuesta se guarda en caché una hora, compartida entre todos los visitantes, para no gastar el cupo mensual.
+Las peticiones a la API se hacen en el servidor de Next.js, así que la key no llega al navegador y no hace falta permitir dominios en la configuración de la key.
+
+## Cómo funciona
+
+- **Búsqueda:** el servidor descarga el catálogo de países (3 peticiones de 100) y lo guarda en caché una hora, compartido entre todos los visitantes. La búsqueda, el filtro por región, el orden y la paginación se hacen sobre ese catálogo, sin gastar más cupo. Encuentra países por su nombre en español, en inglés o en su idioma (Alemania, Germany, Deutschland), con o sin tildes.
+- **Ficha de cada país** (`/pais/ESP`): una petición por país, también en caché. Muestra datos clave, información para viajar (moneda, idiomas, conducción, prefijo, huso horario…), geografía, organizaciones y países vecinos.
+- **Sorpréndeme** (`/aleatorio`): abre la ficha de un país al azar.
+- Las URLs antiguas `/description/XXX` redirigen a `/pais/XXX`.
 
 ## Estructura
 
-- `src/app/`: rutas (`/` y `/description/[code]`), layout y estilos globales.
-- `src/components/ui/`: controles reutilizables (`Button`, `Input`, `Select`, `Spinner`).
-- `src/components/`: componentes de la app (filtro, tarjetas, paginación, detalle).
+- `src/app/`: rutas (`/`, `/pais/[code]`, `/aleatorio`), layout, pantallas de carga y estilos globales (colores en `globals.css`).
+- `src/components/ui/`: controles reutilizables y accesibles (`Button`, `Input`, `Select`, `Badge`, `Skeleton`, `Spinner`).
+- `src/components/`: componentes de la app (buscador, tarjetas, paginación, ficha del país).
 - `src/lib/countries.ts`: acceso a la API, solo en el servidor.
+- `src/lib/search.ts`: búsqueda y orden sobre el catálogo.
+- `src/lib/format.ts`: textos y formatos en español.

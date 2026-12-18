@@ -7,42 +7,59 @@ export interface SelectOption {
    label: string;
 }
 
-export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
-   // Texto para lectores de pantalla (el selector no muestra etiqueta visible).
+export interface SelectProps
+   extends Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> {
    label: string;
+   labelHidden?: boolean;
    options: readonly SelectOption[];
    containerClassName?: string;
 }
 
+// Selector nativo (accesible por teclado y lectores de pantalla) con estilo propio.
 export function Select({
+   id,
    label,
+   labelHidden = false,
    options,
    containerClassName,
    className,
    ...props
 }: SelectProps) {
+   const selectId = id ?? `select-${label.replace(/\s+/g, "-").toLowerCase()}`;
+
    return (
-      <label className={cn("relative inline-flex", containerClassName)}>
-         <span className="sr-only">{label}</span>
-         <select
+      <div className={cn("flex flex-col gap-1.5", containerClassName)}>
+         <label
+            htmlFor={selectId}
             className={cn(
-               "h-12 w-full cursor-pointer appearance-none rounded-md bg-element pr-11 pl-5 font-light text-foreground shadow-soft transition-colors",
-               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground",
-               "[&>option]:bg-element [&>option]:text-foreground",
-               className
+               "text-sm font-semibold text-fg",
+               labelHidden && "sr-only"
             )}
-            {...props}
          >
-            {options.map((option) => (
-               <option key={option.value} value={option.value}>
-                  {option.label}
-               </option>
-            ))}
-         </select>
-         <ChevronDown
-            className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-foreground"
-            aria-hidden="true"
-         />
-      </label>
+            {label}
+         </label>
+         <div className="relative">
+            <select
+               id={selectId}
+               className={cn(
+                  "focus-ring h-11 w-full cursor-pointer appearance-none rounded-xl border border-border bg-surface pr-10 pl-4 text-sm font-semibold text-fg shadow-sm",
+                  "hover:bg-surface-muted motion-safe:transition-colors",
+                  "[&>option]:bg-surface [&>option]:text-fg",
+                  className
+               )}
+               {...props}
+            >
+               {options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                     {option.label}
+                  </option>
+               ))}
+            </select>
+            <ChevronDown
+               className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted"
+               aria-hidden="true"
+            />
+         </div>
+      </div>
    );
 }

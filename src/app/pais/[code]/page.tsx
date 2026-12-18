@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import {
    BookOpen,
    ChevronRight,
@@ -16,9 +17,11 @@ import {
    UsersRound,
 } from "lucide-react";
 import { BackButton } from "@/components/BackButton";
+import { CountryIntro, CountryIntroSkeleton } from "@/components/country/CountryIntro";
 import { InfoCard, InfoList } from "@/components/country/InfoCard";
 import { ExternalLink } from "@/components/country/ExternalLink";
 import { NeighborList } from "@/components/country/NeighborList";
+import { PlacesSection, PlacesSkeleton } from "@/components/country/PlacesSection";
 import { StatTile } from "@/components/country/StatTile";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
@@ -66,7 +69,7 @@ export async function generateMetadata({
       const name = countryName(country);
       return {
          title: name,
-         description: `Qué conocer de ${name}: capital, idiomas, moneda, países vecinos y datos útiles para visitarlo.`,
+         description: `Qué conocer de ${name}: lugares que visitar, capital, idiomas, moneda, países vecinos y datos útiles para el viaje.`,
       };
    } catch {
       return {};
@@ -269,6 +272,18 @@ export default async function CountryPage({ params }: CountryPageProps) {
             </dl>
          </section>
 
+         {/* Lugares que conocer (Wikimedia): se cargan aparte para no
+             retrasar el resto de la ficha. */}
+         {country.codes.alpha_3 && (
+            <Suspense fallback={<PlacesSkeleton />}>
+               <PlacesSection
+                  alpha3={country.codes.alpha_3}
+                  alpha2={country.codes.alpha_2}
+                  countryName={name}
+               />
+            </Suspense>
+         )}
+
          <div className="grid gap-5 lg:grid-cols-2">
             <InfoCard id="para-viajar" title="Para viajar" icon={<Plane className="size-5" />}>
                <InfoList
@@ -326,14 +341,14 @@ export default async function CountryPage({ params }: CountryPageProps) {
                />
             </InfoCard>
 
-            {country.descriptions?.long && (
-               <InfoCard id="sobre" title={`Sobre ${name}`} icon={<BookOpen className="size-5" />}>
-                  <p className="leading-relaxed text-pretty" lang="en">
-                     {country.descriptions.long}
-                  </p>
-                  <p className="text-sm text-muted">Texto disponible solo en inglés.</p>
-               </InfoCard>
-            )}
+            <InfoCard id="sobre" title={`Sobre ${name}`} icon={<BookOpen className="size-5" />}>
+               <Suspense fallback={<CountryIntroSkeleton />}>
+                  <CountryIntro
+                     alpha3={country.codes.alpha_3 ?? ""}
+                     fallback={country.descriptions?.long}
+                  />
+               </Suspense>
+            </InfoCard>
 
             <InfoCard id="gobierno" title="Gobierno y organizaciones" icon={<Landmark className="size-5" />}>
                <InfoList

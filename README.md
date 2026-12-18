@@ -51,6 +51,7 @@ Las peticiones a la API se hacen en el servidor de Next.js, así que la key no l
 
 - **Búsqueda:** el servidor descarga el catálogo de países (3 peticiones de 100) y lo guarda en caché una hora, compartido entre todos los visitantes. La búsqueda, el filtro por región, el orden y la paginación se hacen sobre ese catálogo, sin gastar más cupo. Encuentra países por su nombre en español, en inglés o en su idioma (Alemania, Germany, Deutschland), con o sin tildes.
 - **Ficha de cada país** (`/pais/ESP`): una petición por país, también en caché. Muestra datos clave, información para viajar (moneda, idiomas, conducción, prefijo, huso horario…), geografía, organizaciones y países vecinos.
+- **Lugares que conocer:** en la ficha de cada país aparecen sus sitios Patrimonio de la Humanidad (o, si tiene pocos, otros lugares destacados), con foto, resumen en español y enlace a Wikipedia. También la introducción del país en español. Los datos vienen de Wikidata, Wikipedia y Wikimedia Commons (gratis y sin API key), se guardan en caché un día y cada foto muestra su autor y licencia. Ver `src/lib/wikimedia.ts`.
 - **Sorpréndeme** (`/aleatorio`): abre la ficha de un país al azar.
 - Las URLs antiguas `/description/XXX` redirigen a `/pais/XXX`.
 
@@ -61,4 +62,5 @@ Las peticiones a la API se hacen en el servidor de Next.js, así que la key no l
 - `src/components/`: componentes de la app (buscador, tarjetas, paginación, ficha del país).
 - `src/lib/countries.ts`: acceso a la API, solo en el servidor.
 - `src/lib/search.ts`: búsqueda y orden sobre el catálogo.
+- `src/lib/wikimedia.ts`: lugares, fotos y textos en español desde Wikimedia, solo en el servidor.
 - `src/lib/format.ts`: textos y formatos en español.

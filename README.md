@@ -1,7 +1,7 @@
 <h1 align="center">Countries Web Site</h1>
 
 <p align="center">
-  <img src="public\logo192.png" alt="countires-logo" width="120px" height="120px"/>
+  <img src="public/logo192.png" alt="countires-logo" width="120px" height="120px"/>
   <br>
       <em>Web de paises
       <br>using TypeScript/JavaScript and other languages.</em>
@@ -10,29 +10,46 @@
 
 
 <p align="center">
-   <a href="https://nodejs.org/en/blog/release/v18.0.0">
-      <img alt="Static Badge" src="https://img.shields.io/badge/npm-v18.0.0-red?style=flat">
+   <a href="https://nodejs.org/">
+      <img alt="Static Badge" src="https://img.shields.io/badge/node-%3E%3D20.9-red?style=flat">
    </a>&nbsp;
    <a href="https://es.react.dev/">
-      <img alt="Static Badge" src="https://img.shields.io/badge/react-v18.2.0-61DAFB?style=flat">
+      <img alt="Static Badge" src="https://img.shields.io/badge/react-v19-61DAFB?style=flat"> </a>&nbsp;
+   <a href="https://nextjs.org/">
+      <img alt="Static Badge" src="https://img.shields.io/badge/next.js-v16-000000?style=flat"> </a>&nbsp;
+   <a href="https://tailwindcss.com/">
+      <img alt="Static Badge" src="https://img.shields.io/badge/tailwind%20css-v4-06B6D4?style=flat">
    </a>&nbsp;
    <a href="https://www.typescriptlang.org/">
-      <img alt="Static Badge" src="https://img.shields.io/badge/type%20script-v4.8.3-3178C6?style=flat">
+      <img alt="Static Badge" src="https://img.shields.io/badge/type%20script-v5-3178C6?style=flat">
    </a>&nbsp;
 </p>
 
 ## Configuración
 
-Los datos vienen de la [API v5 de REST Countries](https://restcountries.com/docs/countries), que requiere una API key.
+Hecho con [Next.js](https://nextjs.org/) (App Router) y [Tailwind CSS](https://tailwindcss.com/). Los datos vienen de la [API v5 de REST Countries](https://restcountries.com/docs/countries), que requiere una API key.
 
 1. Crea una cuenta y una API key en [restcountries.com/api-keys](https://restcountries.com/api-keys).
-2. En esa misma página, agrega a la key los dominios desde donde se usará la web (por ejemplo `localhost` y el dominio donde la publiques). Sin esto el navegador bloquea las peticiones (CORS).
-3. Crea un archivo `.env.local` (está en `.gitignore`, no se sube a git) con:
+2. Crea un archivo `.env.local` (está en `.gitignore`, no se sube a git) con:
 
    ```
-   REACT_APP_RESTCOUNTRIES_API_KEY="tu_api_key"
+   RESTCOUNTRIES_API_KEY="tu_api_key"
    ```
 
-4. `npm install` y `npm start`.
+3. Instala y arranca:
 
-> La key termina dentro del JavaScript que se envía al navegador, así que cualquiera puede verla. Lo que la protege es la lista de dominios permitidos del paso 2.
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+   Para producción: `npm run build` y luego `npm start`.
+
+Las peticiones a la API se hacen en el servidor de Next.js, así que la key no llega al navegador y no hace falta permitir dominios en la configuración de la key. Cada respuesta se guarda en caché una hora, compartida entre todos los visitantes, para no gastar el cupo mensual.
+
+## Estructura
+
+- `src/app/`: rutas (`/` y `/description/[code]`), layout y estilos globales.
+- `src/components/ui/`: controles reutilizables (`Button`, `Input`, `Select`, `Spinner`).
+- `src/components/`: componentes de la app (filtro, tarjetas, paginación, detalle).
+- `src/lib/countries.ts`: acceso a la API, solo en el servidor.
